@@ -1,0 +1,18 @@
+import { NextResponse } from 'next/server'
+
+import { createConnection } from '@configs/dbConnect'
+
+export async function POST(req) {
+  try {
+    const reqBody = await req.json()
+    const { id } = reqBody
+    const db = await createConnection()
+    const sql = `SELECT hr_resignation_register.*,hr_employees.firstname,hr_employees.lastname,hr_employees.department,hr_employees.job_title FROM hr_resignation_register LEFT JOIN hr_employees ON hr_resignation_register.employee_id = hr_employees.emp_sap_id WHERE hr_resignation_register.reg_id=?`
+    const [rows] = await db.query(sql, [id])
+
+    return NextResponse.json(rows)
+  } catch (error) {
+    //console.log(error);
+    return NextResponse.json({ error: error.message })
+  }
+}

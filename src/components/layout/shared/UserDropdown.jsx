@@ -1,0 +1,205 @@
+'use client'
+
+
+// React Imports
+import { useRef, useEffect, useState } from 'react'
+
+// Next Imports
+import Link from 'next/link'
+
+// Next Imports
+import { useRouter } from 'next/navigation'
+
+// MUI Imports
+import { styled } from '@mui/material/styles'
+import Badge from '@mui/material/Badge'
+import Avatar from '@mui/material/Avatar'
+import Popper from '@mui/material/Popper'
+import Fade from '@mui/material/Fade'
+import Paper from '@mui/material/Paper'
+import ClickAwayListener from '@mui/material/ClickAwayListener'
+import MenuList from '@mui/material/MenuList'
+import Typography from '@mui/material/Typography'
+import Divider from '@mui/material/Divider'
+import MenuItem from '@mui/material/MenuItem'
+import Button from '@mui/material/Button'
+
+import zIndex from '@mui/material/styles/zIndex'
+
+
+
+// Styled component for badge content
+const BadgeContentSpan = styled('span')({
+  width: 8,
+  height: 8,
+  borderRadius: '50%',
+  cursor: 'pointer',
+  backgroundColor: 'var(--mui-palette-success-main)',
+  boxShadow: '0 0 0 2px var(--mui-palette-background-paper)'
+})
+
+const UserDropdown = () => {
+  const [userFullName, setuserFullName] = useState('');
+  const [imgSrc, setImgSrc] = useState('/images/avatars/1.png');
+
+  useEffect(() => {
+
+    const token = JSON.parse(localStorage.getItem('tokenData'));
+
+    setuserFullName(token.userprefix + ' ' + token.userfirstname);
+
+
+    const profilePicSrc = token.userProfilePicture
+      ? `/upload/profile-image/${token.userProfilePicture}`
+      : '/images/avatars/1.png';
+
+    setImgSrc(profilePicSrc);
+  }, [])
+
+
+
+  // States
+  const [open, setOpen] = useState(false)
+
+  // Refs
+  const anchorRef = useRef(null)
+
+  // Hooks
+  const router = useRouter()
+
+  const handleDropdownOpen = () => {
+    !open ? setOpen(true) : setOpen(false)
+  }
+
+ /* const handleDropdownClose = (event, url) => {
+    if (url) {
+      localStorage.removeItem('tokenData');
+      localStorage.clear();
+      router.push(url);
+    }
+
+    if (anchorRef.current && anchorRef.current.contains(event?.target)) {
+      return
+    }
+
+    setOpen(false)
+  }*/
+
+    const handleDropdownClose = async (event, url) => {
+      if (url) {
+        try {
+          // Call logout API
+          const response = await fetch('/api/logout', {
+            method: 'GET',
+            credentials: 'include' // Ensure cookies are sent
+          });
+  
+          if (response.ok) {
+            // Remove token from local storage
+            localStorage.removeItem('tokenData');
+            localStorage.clear();
+  
+            // Redirect to login page
+            router.push(url);
+          } else {
+            console.error('Logout failed');
+          }
+        } catch (error) {
+          console.error('Error logging out:', error);
+        }
+      }
+  
+      if (anchorRef.current && anchorRef.current.contains(event?.target)) {
+        return;
+      }
+  
+      setOpen(false);
+    };
+
+  return (
+    <>
+      <Badge
+        ref={anchorRef}
+        overlap='circular'
+        badgeContent={<BadgeContentSpan onClick={handleDropdownOpen} />}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        className='mis-2'
+      >
+        <Avatar
+          ref={anchorRef}
+          alt='John Doe'
+          src={imgSrc}
+          onClick={handleDropdownOpen}
+          className='cursor-pointer bs-[38px] is-[38px]'
+        />
+      </Badge>
+      <Popper
+        open={open}
+        transition
+        disablePortal
+        placement='bottom-end'
+        anchorEl={anchorRef.current}
+        className='min-is-[240px] !mbs-4 z-[1]'
+      >
+        {({ TransitionProps, placement }) => (
+          <Fade
+            {...TransitionProps}
+            style={{
+              transformOrigin: placement === 'bottom-end' ? 'right top' : 'left top'
+            }}
+          >
+            <Paper className='shadow-lg'>
+              <ClickAwayListener onClickAway={e => handleDropdownClose(e)}>
+                <MenuList>
+                  <div className='flex items-center plb-2 pli-4 gap-2' tabIndex={-1}>
+                    <Avatar alt='{userFullName}' src={imgSrc} />
+                    <div className='flex items-start flex-col'>
+                      <Typography className='font-medium' color='text.primary'>
+                        {userFullName}
+                      </Typography>
+
+                    </div>
+                  </div>
+                  <Divider className='mlb-1' />
+                  <MenuItem className='gap-3' onClick={e => handleDropdownClose(e)}>
+                    <i className='ri-user-3-line' />
+                    <Typography color='text.primary'>
+                      <Link href="/my-profile">My Profile</Link>
+                    </Typography>
+                  </MenuItem>
+                  {/* <MenuItem className='gap-3' onClick={e => handleDropdownClose(e)}>
+                    <i className='ri-settings-4-line' />
+                    <Typography color='text.primary'>Settings</Typography>
+                  </MenuItem>
+                  <MenuItem className='gap-3' onClick={e => handleDropdownClose(e)}>
+                    <i className='ri-money-dollar-circle-line' />
+                    <Typography color='text.primary'>Pricing</Typography>
+                  </MenuItem>
+                  <MenuItem className='gap-3' onClick={e => handleDropdownClose(e)}>
+                    <i className='ri-question-line' />
+                    <Typography color='text.primary'>FAQ</Typography>
+                  </MenuItem> */}
+                  <div className='flex items-center plb-2 pli-4'>
+                    <Button
+                      fullWidth
+                      variant='contained'
+                      color='primary'
+                      size='small'
+                      endIcon={<i className='ri-logout-box-r-line' />}
+                      onClick={e => handleDropdownClose(e, '/login')}
+                      sx={{ '& .MuiButton-endIcon': { marginInlineStart: 1.5 } }}
+                    >
+                      Logout
+                    </Button>
+                  </div>
+                </MenuList>
+              </ClickAwayListener>
+            </Paper>
+          </Fade>
+        )}
+      </Popper>
+    </>
+  )
+}
+
+export default UserDropdown

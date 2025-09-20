@@ -1,0 +1,62 @@
+'use client'
+import { useState, useEffect } from 'react';
+
+import axios from 'axios'
+
+import dayjs from 'dayjs'
+
+import Loader from '@components/loder';
+
+import MedicalReimbursement from "@/views/self-service/sparsh/approval/index";
+
+const MedicalReimbursementApprovalPage = () => {
+    const [rows, setRows] = useState([]);
+    const [loading, setLoading] = useState(false);
+
+    useEffect(() => {
+        const token = JSON.parse(localStorage.getItem('tokenData'))
+        const user = token.username
+        const session = localStorage.getItem("successmsg");
+
+        const fetchUserList = async () => {
+            try {
+                setLoading(true);
+
+                const response = await axios.post('/api/self-service/sparsh/approval', {
+                    userId: user,
+                })
+
+                const mappedData = Array.isArray(response.data)
+                    ? response.data.map(item => ({
+                        id: item.sid,
+                        name: `${item.prefix} ${item.firstname} ${item.lastname}`,
+                        designantion: item.job_title,
+                        department: item.department,
+                        concern: item.concern,
+                        applied_on: dayjs(item.created_time).format('DD/MM/YYYY'),
+                        status: item.status_name,
+                        approval_id: item.approval_id,
+                    }))
+                    : []
+
+                setRows(mappedData)
+            } catch (error) {
+                console.error('Error fetching openings:', error)
+            } finally {
+                setLoading(false)
+            }
+        }
+
+        fetchUserList()
+    }, [])
+
+    if (loading) {
+        return <Loader />
+    }
+
+    return (
+        <MedicalReimbursement rows={rows} />
+    )
+}
+
+export default MedicalReimbursementApprovalPage;
